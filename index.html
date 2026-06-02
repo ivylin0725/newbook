@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>修仙/修魔打帖計算機</title>
+    <style>
+        :root {
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --primary-color: #4a90e2;
+            --immortal-color: #2ecc71;
+            --demon-color: #e74c3c;
+            --text-color: #333333;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            width: 100%;
+            max-width: 450px;
+        }
+
+        h2 {
+            text-align: center;
+            margin-top: 0;
+            color: #2c3e50;
+            font-size: 24px;
+            margin-bottom: 25px;
+        }
+
+        .toggle-group {
+            display: flex;
+            background: #eee;
+            padding: 4px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .toggle-btn {
+            flex: 1;
+            border: none;
+            background: none;
+            padding: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 6px;
+            color: #666;
+            transition: all 0.2s;
+        }
+
+        .toggle-btn.active {
+            background: var(--primary-color);
+            color: white;
+            box-shadow: 0 2px 8px rgba(74, 144, 226, 0.3);
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        input[type="tel"] {
+            width: 100%;
+            padding: 12px 40px 12px 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 18px;
+            box-sizing: border-box;
+            transition: border-color 0.3s;
+        }
+
+        input[type="tel"]:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+
+        .clear-btn {
+            position: absolute;
+            right: 12px;
+            background: #ccc;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .result-card {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 10px;
+            background: #f8f9fa;
+            border-left: 5px solid #ccc;
+        }
+
+        .result-card.demon {
+            border-left-color: var(--demon-color);
+            background-color: #fdf2f2;
+        }
+
+        .result-card.immortal {
+            border-left-color: var(--immortal-color);
+            background-color: #f2fdf5;
+        }
+
+        .result-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .result-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .demon .result-value {
+            color: var(--demon-color);
+        }
+
+        .immortal .result-value {
+            color: var(--immortal-color);
+        }
+
+        .formula-hint {
+            font-size: 11px;
+            color: #999;
+            margin-top: 5px;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>⚔️ 打帖戰力計算機</h2>
+    
+    <!-- 掛書選擇切換 -->
+    <label>請選擇當前戰力狀態：</label>
+    <div class="toggle-group">
+        <button class="toggle-btn active" id="hasBookBtn" onclick="setBookStatus(true)">有掛書</button>
+        <button class="toggle-btn" id="noBookBtn" onclick="setBookStatus(false)">沒有掛書</button>
+    </div>
+
+    <div class="input-group">
+        <label for="basePower" id="inputLabel">請輸入您的當前戰力：</label>
+        <div class="input-wrapper">
+            <input type="tel" id="basePower" placeholder="例如：100000" oninput="calculatePower()">
+            <button class="clear-btn" id="clearBtn" onclick="clearInput()">✕</button>
+        </div>
+    </div>
+
+    <!-- 修魔結果 -->
+    <div class="result-card demon">
+        <div class="result-title">👹 可打修魔戰力上限</div>
+        <div class="result-value" id="demonResult">0</div>
+        <div id="demonFormula" class="formula-hint">計算公式：基礎戰力 × 1.05 / 0.95</div>
+    </div>
+
+    <!-- 修仙結果 -->
+    <div class="result-card immortal">
+        <div class="result-title">✨ 可打修仙戰力上限</div>
+        <div class="result-value" id="immortalResult">0</div>
+        <div id="immortalFormula" class="formula-hint">計算公式：基礎戰力 × 1.1 / 0.9</div>
+    </div>
+</div>
+
+<script>
+    // 預設為有掛書
+    let hasBook = true;
+
+    function setBookStatus(status) {
+        hasBook = status;
+        
+        // 切換按鈕樣式
+        document.getElementById('hasBookBtn').classList.toggle('active', hasBook);
+        document.getElementById('noBookBtn').classList.toggle('active', !hasBook);
+        
+        // 更新公式提示文字
+        const demonHint = document.getElementById('demonFormula');
+        const immortalHint = document.getElementById('immortalFormula');
+        
+        if (hasBook) {
+            demonHint.innerHTML = "計算公式：輸入戰力 × 1.05 / 0.95";
+            immortalHint.innerHTML = "計算公式：輸入戰力 × 1.1 / 0.9";
+        } else {
+            demonHint.innerHTML = "計算公式：(輸入戰力 × 1.03 + 20,000) × 1.05 / 0.95";
+            immortalHint.innerHTML = "計算公式：(輸入戰力 × 1.03 + 20,000) × 1.1 / 0.9";
+        }
+
+        // 切換時立即重新計算
+        calculatePower();
+    }
+
+    function calculatePower() {
+        const inputField = document.getElementById('basePower');
+        const clearBtn = document.getElementById('clearBtn');
+        
+        // 過濾掉非數字字元
+        inputField.value = inputField.value.replace(/[^0-9]/g, '');
+        
+        const userInput = parseFloat(inputField.value);
+        const demonResultValue = document.getElementById('demonResult');
+        const immortalResultValue = document.getElementById('immortalResult');
+
+        if (inputField.value.length > 0) {
+            clearBtn.style.display = 'flex';
+        } else {
+            clearBtn.style.display = 'none';
+        }
+
+        if (isNaN(userInput) || userInput <= 0) {
+            demonResultValue.innerText = '0';
+            immortalResultValue.innerText = '0';
+            return;
+        }
+
+        // 根據有沒有掛書，決定「基礎戰力」的數值
+        let basePower = userInput;
+        if (!hasBook) {
+            basePower = userInput * 1.03 + 20000;
+        }
+
+        // 計算修魔與修仙
+        const demonPower = (basePower * 1.05) / 0.95;
+        const immortalPower = (basePower * 1.1) / 0.9;
+
+        // 顯示結果（四捨五入 + 千分位）
+        demonResultValue.innerText = Math.round(demonPower).toLocaleString('zh-TW');
+        immortalResultValue.innerText = Math.round(immortalPower).toLocaleString('zh-TW');
+    }
+
+    function clearInput() {
+        const inputField = document.getElementById('basePower');
+        inputField.value = '';
+        calculatePower();
+        inputField.focus();
+    }
+</script>
+
+</body>
+</html>
